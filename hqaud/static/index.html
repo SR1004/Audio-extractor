@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HQAUD — High-Quality Video to Audio Extractor</title>
+  <style>
+    :root {
+      --bg: #090d16;
+      --surface: #111827;
+      --surface-2: #1a2333;
+      --border: #263248;
+      --text: #f3f4f6;
+      --muted: #9ca3af;
+      --accent: #3b82f6;
+      --accent-hover: #2563eb;
+      --success: #10b981;
+      --danger: #ef4444;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: radial-gradient(circle at top, #131d33 0%, var(--bg) 55%);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      padding: 36px 16px;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 760px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    header {
+      text-align: center;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 28px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .brand-badge {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: rgba(59, 130, 246, 0.18);
+      color: #60a5fa;
+      border: 1px solid rgba(59, 130, 246, 0.35);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    header p {
+      color: var(--muted);
+      font-size: 14px;
+      margin-top: 6px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 24px;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.35);
+    }
+
+    .dropzone {
+      border: 2px dashed #334155;
+      border-radius: 12px;
+      padding: 36px 20px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.18s ease;
+      background: rgba(15, 23, 42, 0.55);
+    }
+
+    .dropzone:hover, .dropzone.dragover {
+      border-color: var(--accent);
+      background: rgba(59, 130, 246, 0.08);
+    }
+
+    .dropzone-icon {
+      font-size: 34px;
+      margin-bottom: 8px;
+    }
+
+    .dropzone-title {
+      font-size: 15px;
+      font-weight: 600;
+    }
+
+    .dropzone-sub {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+
+    .file-pill {
+      margin-top: 14px;
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-size: 13px;
+    }
+
+    .file-pill.visible { display: flex; }
+
+    .options-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 14px;
+      margin-top: 20px;
+    }
+
+    .field label {
+      display: block;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    .field select {
+      width: 100%;
+      background: #0b1120;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 13px;
+      outline: none;
+    }
+
+    .field select:focus {
+      border-color: var(--accent);
+    }
+
+    .btn {
+      width: 100%;
+      margin-top: 20px;
+      padding: 13px 18px;
+      border-radius: 10px;
+      border: none;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      text-decoration: none;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--accent-hover);
+    }
+
+    .btn-primary:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn-success {
+      background: var(--success);
+      color: #052e16;
+      margin-top: 14px;
+    }
+
+    .btn-success:hover {
+      filter: brightness(1.06);
+    }
+
+    .progress-wrap {
+      display: none;
+      margin-top: 16px;
+    }
+
+    .progress-wrap.visible { display: block; }
+
+    .progress-bar-bg {
+      height: 8px;
+      background: #0b1120;
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+
+    .progress-bar-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #3b82f6, #06b6d4);
+      transition: width 0.15s ease;
+    }
+
+    .progress-text {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 6px;
+      text-align: center;
+    }
+
+    .error-box {
+      display: none;
+      margin-top: 14px;
+      padding: 12px 14px;
+      border-radius: 8px;
+      background: rgba(239, 68, 68, 0.12);
+      border: 1px solid rgba(239, 68, 68, 0.4);
+      color: #fca5a5;
+      font-size: 13px;
+    }
+
+    .error-box.visible { display: block; }
+
+    .result-card {
+      display: none;
+    }
+
+    .result-card.visible { display: block; }
+
+    .result-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .result-title {
+      font-size: 16px;
+      font-weight: 700;
+      color: #34d399;
+    }
+
+    .meta-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .meta-item {
+      background: #0b1120;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+    }
+
+    .meta-label {
+      font-size: 11px;
+      color: var(--muted);
+      text-transform: uppercase;
+    }
+
+    .meta-val {
+      font-size: 13px;
+      font-weight: 700;
+      margin-top: 2px;
+      word-break: break-word;
+    }
+
+    audio {
+      width: 100%;
+      height: 42px;
+      outline: none;
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header>
+      <div class="brand">
+        🎧 HQAUD <span class="brand-badge">Lossless &amp; 320k</span>
+      </div>
+      <p>Upload any video and extract only its high-quality audio track.</p>
+    </header>
+
+    <section class="card">
+      <div class="dropzone" id="dropzone">
+        <div class="dropzone-icon">🎬</div>
+        <div class="dropzone-title">Drop a video file here or click to browse</div>
+        <div class="dropzone-sub">Supports MP4, MOV, MKV, WEBM, AVI, M4V, FLV</div>
+        <input type="file" id="fileInput" accept="video/*,.mkv,.mov,.mp4,.webm,.avi,.m4v,.flv" hidden />
+      </div>
+
+      <div class="file-pill" id="filePill">
+        <span id="fileName" style="font-weight: 600;"></span>
+        <span id="fileSize" style="color: var(--muted);"></span>
+      </div>
+
+      <div class="options-grid">
+        <div class="field">
+          <label for="formatSelect">Output Format &amp; Quality</label>
+          <select id="formatSelect">
+            <option value="wav" selected>WAV — 24-bit Lossless PCM</option>
+            <option value="flac">FLAC — Lossless Compressed</option>
+            <option value="mp3">MP3 — 320 kbps CBR</option>
+            <option value="aac">AAC / M4A — 320 kbps</option>
+            <option value="opus">Opus — 256 kbps</option>
+            <option value="copy">Original Stream Copy (No Re-encode)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="sampleRateSelect">Sample Rate</label>
+          <select id="sampleRateSelect">
+            <option value="original" selected>Keep Original</option>
+            <option value="48000">48 kHz (Video / Studio)</option>
+            <option value="44100">44.1 kHz (CD Quality)</option>
+            <option value="96000">96 kHz (Hi-Res)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="channelsSelect">Channels</label>
+          <select id="channelsSelect">
+            <option value="original" selected>Keep Original</option>
+            <option value="2">Stereo (2 ch)</option>
+            <option value="1">Mono (1 ch)</option>
+          </select>
+        </div>
+      </div>
+
+      <button class="btn btn-primary" id="extractBtn" disabled>Extract Audio Only</button>
+
+      <div class="progress-wrap" id="progressWrap">
+        <div class="progress-bar-bg">
+          <div class="progress-bar-fill" id="progressFill"></div>
+        </div>
+        <div class="progress-text" id="progressText">Uploading...</div>
+      </div>
+
+      <div class="error-box" id="errorBox"></div>
+    </section>
+
+    <section class="card result-card" id="resultCard">
+      <div class="result-header">
+        <div class="result-title">✅ Audio Extracted Successfully</div>
+        <span id="resFormatBadge" class="brand-badge"></span>
+      </div>
+
+      <div class="meta-grid">
+        <div class="meta-item">
+          <div class="meta-label">Output File</div>
+          <div class="meta-val" id="resName">—</div>
+        </div>
+        <div class="meta-item">
+          <div class="meta-label">Output Size</div>
+          <div class="meta-val" id="resSize">—</div>
+        </div>
+        <div class="meta-item">
+          <div class="meta-label">Source Codec</div>
+          <div class="meta-val" id="resCodec">—</div>
+        </div>
+        <div class="meta-item">
+          <div class="meta-label">Duration</div>
+          <div class="meta-val" id="resDuration">—</div>
+        </div>
+      </div>
+
+      <audio id="audioPlayer" controls></audio>
+
+      <a id="downloadBtn" class="btn btn-success" href="#" download>⬇ Download Extracted Audio</a>
+    </section>
+  </main>
+
+  <script>
+    const dropzone = document.getElementById("dropzone");
+    const fileInput = document.getElementById("fileInput");
+    const filePill = document.getElementById("filePill");
+    const fileNameEl = document.getElementById("fileName");
+    const fileSizeEl = document.getElementById("fileSize");
+    const formatSelect = document.getElementById("formatSelect");
+    const sampleRateSelect = document.getElementById("sampleRateSelect");
+    const channelsSelect = document.getElementById("channelsSelect");
+    const extractBtn = document.getElementById("extractBtn");
+    const progressWrap = document.getElementById("progressWrap");
+    const progressFill = document.getElementById("progressFill");
+    const progressText = document.getElementById("progressText");
+    const errorBox = document.getElementById("errorBox");
+    const resultCard = document.getElementById("resultCard");
+    const audioPlayer = document.getElementById("audioPlayer");
+    const downloadBtn = document.getElementById("downloadBtn");
+
+    let selectedFile = null;
+
+    function formatBytes(bytes) {
+      if (!bytes) return "0 B";
+      const units = ["B", "KB", "MB", "GB"];
+      let idx = 0;
+      let val = bytes;
+      while (val >= 1024 && idx < units.length - 1) {
+        val /= 1024;
+        idx++;
+      }
+      return `${val.toFixed(2)} ${units[idx]}`;
+    }
+
+    function formatDuration(sec) {
+      if (sec === null || sec === undefined) return "—";
+      const m = Math.floor(sec / 60);
+      const s = (sec % 60).toFixed(1).padStart(4, "0");
+      return m > 0 ? `${m}m ${s}s` : `${s}s`;
+    }
+
+    function setFile(file) {
+      selectedFile = file;
+      fileNameEl.textContent = file.name;
+      fileSizeEl.textContent = formatBytes(file.size);
+      filePill.classList.add("visible");
+      extractBtn.disabled = false;
+      errorBox.classList.remove("visible");
+    }
+
+    dropzone.addEventListener("click", () => fileInput.click());
+    fileInput.addEventListener("change", (e) => {
+      if (e.target.files[0]) setFile(e.target.files[0]);
+    });
+
+    dropzone.addEventListener("dragover", (e) => {
+      e.preventDefault();
+      dropzone.classList.add("dragover");
+    });
+    dropzone.addEventListener("dragleave", () => dropzone.classList.remove("dragover"));
+    dropzone.addEventListener("drop", (e) => {
+      e.preventDefault();
+      dropzone.classList.remove("dragover");
+      if (e.dataTransfer.files[0]) setFile(e.dataTransfer.files[0]);
+    });
+
+    formatSelect.addEventListener("change", () => {
+      const isCopy = formatSelect.value === "copy";
+      sampleRateSelect.disabled = isCopy;
+      channelsSelect.disabled = isCopy;
+    });
+
+    extractBtn.addEventListener("click", () => {
+      if (!selectedFile) return;
+
+      extractBtn.disabled = true;
+      errorBox.classList.remove("visible");
+      resultCard.classList.remove("visible");
+      progressWrap.classList.add("visible");
+      progressFill.style.width = "0%";
+      progressText.textContent = "Uploading video...";
+
+      const form = new FormData();
+      form.append("file", selectedFile);
+      form.append("audio_format", formatSelect.value);
+      form.append("sample_rate", sampleRateSelect.value);
+      form.append("channels", channelsSelect.value);
+
+      const xhr = new XMLHttpRequest();
+      xhr.open("POST", "/api/extract", true);
+
+      xhr.upload.onprogress = (evt) => {
+        if (evt.lengthComputable) {
+          const pct = Math.round((evt.loaded / evt.total) * 100);
+          progressFill.style.width = `${pct}%`;
+          progressText.textContent = pct < 100
+            ? `Uploading video... ${pct}%`
+            : "Extracting high-quality audio with FFmpeg...";
+        }
+      };
+
+      xhr.onload = () => {
+        extractBtn.disabled = false;
+        progressWrap.classList.remove("visible");
+
+        let data = {};
+        try {
+          data = JSON.parse(xhr.responseText || "{}");
+        } catch (_) {}
+
+        if (xhr.status >= 200 && xhr.status < 300) {
+          document.getElementById("resFormatBadge").textContent = data.format_label || data.format;
+          document.getElementById("resName").textContent = data.output_filename;
+          document.getElementById("resSize").textContent = formatBytes(data.output_size_bytes);
+          const sa = data.source_audio || {};
+          document.getElementById("resCodec").textContent = sa.codec
+            ? `${sa.codec}${sa.sample_rate ? ` (${Math.round(sa.sample_rate / 1000)}kHz)` : ""}`
+            : "—";
+          document.getElementById("resDuration").textContent = formatDuration(sa.duration_seconds);
+
+          audioPlayer.src = data.stream_url;
+          downloadBtn.href = data.download_url;
+          downloadBtn.setAttribute("download", data.output_filename);
+          resultCard.classList.add("visible");
+        } else {
+          errorBox.textContent = data.detail || "Extraction failed.";
+          errorBox.classList.add("visible");
+        }
+      };
+
+      xhr.onerror = () => {
+        extractBtn.disabled = false;
+        progressWrap.classList.remove("visible");
+        errorBox.textContent = "Network error while uploading video.";
+        errorBox.classList.add("visible");
+      };
+
+      xhr.send(form);
+    });
+  </script>
+</body>
+</html>
+
